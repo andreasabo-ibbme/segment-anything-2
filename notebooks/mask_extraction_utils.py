@@ -20,11 +20,12 @@ def read_labels(input_file):
     return df
 
 
-def read_points_DLC(df, image_name):
+def read_points_DLC(df, image_name, rater="combined_scorer"):
+    df = df.rename(columns={rater: f"{rater}.{0}"})
     row = df[df["image_name"] == image_name]
-
-    cols = [col for col in df.columns.to_list() if "combined_scorer" in col]
+    cols = [col for col in df.columns.to_list() if rater in col]
     points = []
+
     for col in cols:
 
         col_num = int(col.split(".")[-1])
@@ -34,19 +35,20 @@ def read_points_DLC(df, image_name):
         # Take this point and the one after it
         points.append(
             [
-                float(row[f"combined_scorer.{col_num}"].values[0]),
-                float(row[f"combined_scorer.{col_num+ 1}"].values[0]),
+                float(row[f"{rater}.{col_num}"].values[0]),
+                float(row[f"{rater}.{col_num+ 1}"].values[0]),
             ]
         )
 
     points = np.array(points)
     return points
 
+
 def read_points_simple(label_csv):
     df = pd.read_csv(label_csv)
     x = df.x.to_list()
     y = df.y.to_list()
-    
+
     points = np.array(list(zip(x, y)))
     return points
 
@@ -153,6 +155,7 @@ def plot_single_img_mask(
     plt.savefig(image_name)
     plt.close()
 
+
 def show_masks_combined(
     image,
     masks,
@@ -176,19 +179,19 @@ def show_masks_combined(
 
     if image_name is None:
         image_name = f"image-{score}.png"
-        
-    
+
     plt.savefig(image_name)
     # display(fig)
 
 
-def process_folder(folder, label_csv, predictor, output_folder, USE_DLC_LABELS, select_largest):
+def process_folder(
+    folder, label_csv, predictor, output_folder, USE_DLC_LABELS, select_largest, rater
+):
     ic(f"Processing: {folder}")
     if USE_DLC_LABELS:
         labels_df = read_labels(label_csv)
     else:
         points = read_points_simple(label_csv)
-        
 
     # Iterate through all images
     all_images = glob.glob(os.path.join(folder, "*.png"))
@@ -200,9 +203,10 @@ def process_folder(folder, label_csv, predictor, output_folder, USE_DLC_LABELS, 
 
         if os.path.exists(os.path.join(output_folder, image_name)):
             continue
-        
+
         if USE_DLC_LABELS:
-            points = read_points_DLC(labels_df, image_name)
+            points = read_points_DLC(labels_df, image_name, rater=rater)
+
         image = Image.open(full_image_path)
         image = np.array(image.convert("RGB"))
 
@@ -244,13 +248,13 @@ def process_folder(folder, label_csv, predictor, output_folder, USE_DLC_LABELS, 
                 mask_sums = []
                 for i, mask in enumerate(masks):
                     mask_sums.append(mask.sum())
-                    
+
                 mask_id = np.argmax(np.array(mask_sums))
                 # ic(mask_id, mask_sums)
 
             else:
                 mask_id = int(input("Which mask to select? 0-indexed\n"))
-                
+
             plt.close()
 
         else:
@@ -273,8 +277,6 @@ def process_folder(folder, label_csv, predictor, output_folder, USE_DLC_LABELS, 
         #     if mask_pixels < 100:
         #         ic("CANNOT DETECT in: ", full_image_path)
 
-        
-        
         # Save the mask for future use
         output_npy = os.path.join(output_folder, "mask_data", f"{image_name_base}")
         output_image_name = os.path.join(
@@ -297,7 +299,9 @@ def process_folder(folder, label_csv, predictor, output_folder, USE_DLC_LABELS, 
         shutil.copy2(full_image_path, output_folder)
 
 
-def process_all_folders(folders, output_folder, folder_prefix, USE_DLC_LABELS, select_largest=True):
+def process_all_folders(
+    folders, output_folder, folder_prefix, USE_DLC_LABELS, select_largest=True, rater=""
+):
 
     sam2_checkpoint = "../checkpoints/sam2_hiera_large.pt"
     model_cfg = "sam2_hiera_l.yaml"
@@ -307,14 +311,24 @@ def process_all_folders(folders, output_folder, folder_prefix, USE_DLC_LABELS, s
     predictor = SAM2ImagePredictor(sam2_model, max_hole_area=20)
 
     for folder in folders:
-        if USE_DLC_LABELS:
-            label_csv = glob.glob(os.path.join(folder, "*scorer.csv"))[0]
-        else:
-            label_csv = glob.glob(os.path.join(folder, "pts_for_SAM.csv"))[0]
-        outer_folder = os.path.split(folder)[-1]
-        cur_output_folder = os.path.join(output_folder, outer_folder)
-        cur_output_folder = cur_output_folder.replace(folder_prefix, "")
-
-
-        os.makedirs(cur_output_folder, exist_ok=True)
-        process_folder(folder, label_csv, predictor, cur_output_folder, USE_DLC_LABELS, select_largest)
+        try:
+            if USE_DLC_LABELS:
+                label_csv = glob.glob(os.path.join(folder, f"*{rater}*.csv"))[0]
+            else:
+                label_csv = glob.glob(os.path.join(folder, "pts_for_SAM.csv"))[0]
+            outer_folder = os.path.split(folder)[-1]
+            cur_output_folder = os.path.join(output_folder, outer_folder)
+            cur_output_folder = cur_output_folder.replace(folder_prefix, "")
+            print(cur_output_folder)
+            os.makedirs(cur_output_folder, exist_ok=True)
+            process_folder(
+                folder,
+                label_csv,
+                predictor,
+                cur_output_folder,
+                USE_DLC_LABELS,
+                select_largest,
+                rater=rater,
+            )
+        except Exception as e:
+            print(f"Error processing folder {folder}: {e}")
