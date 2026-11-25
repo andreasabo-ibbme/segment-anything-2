@@ -1,5 +1,21 @@
+import os
+
 import numpy as np
 import cv2
+
+
+# cv2.imread/imwrite can't open non-ASCII paths on Windows (e.g. "图片_....jpg"):
+# imread returns None and imwrite silently writes nothing. These go through
+# numpy file I/O instead, which handles any filename.
+def imread(path, flags=cv2.IMREAD_COLOR):
+    return cv2.imdecode(np.fromfile(path, dtype=np.uint8), flags)
+
+
+def imwrite(path, image):
+    ok, buf = cv2.imencode(os.path.splitext(path)[1], image)
+    if not ok:
+        raise IOError(f"Could not encode image for {path}")
+    buf.tofile(path)
 
 
 def adjust_gamma(image, gamma=1.0):

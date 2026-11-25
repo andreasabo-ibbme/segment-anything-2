@@ -2,9 +2,12 @@ import cv2
 import os, glob
 
 from icecream import ic
+from generate_image_utils import imread, imwrite  # handle non-ASCII filenames
 
-BACKGROUND_IN = r"/home/saboa/mnt/n_drive/AMBIENT/Andrea_S/EDS/DLC_working_dir/dlc_projects_participants_SAM2/background_thumb"
-BACKGROUND_OUT = r"/home/saboa/mnt/n_drive/AMBIENT/Andrea_S/EDS/DLC_working_dir/dlc_projects_participants_SAM2/background_thumb_edited"
+# Thumb backgrounds (N:\BabakTaati\Andrea_EDS\DLC\backgrounds_thumb) are already 1920x1080,
+# so only the fifth-finger photos need trimming.
+BACKGROUND_IN = r"N:\BabakTaati\Andrea_EDS\DLC\backgrounds_fifth_finger"
+BACKGROUND_OUT = r"N:\BabakTaati\Estelle_EDS\backgrounds_fifth_finger_trimmed"
 # IMAGES_TO_EDIT = ["IMG_6351.jpg", "IMG_6352.jpg", "IMG_6354.jpg", "IMG_6358.jpg", "IMG_6356.jpg"]
 IMAGES_TO_EDIT = ["IMG_6350.jpg"] #, "IMG_6352.jpg", "IMG_6354.jpg", "IMG_6358.jpg", "IMG_6356.jpg"]
 
@@ -34,20 +37,24 @@ if __name__ == "__main__":
 	os.makedirs(BACKGROUND_OUT, exist_ok=True)
 	
 	if IMAGES_TO_EDIT is None:
-		full_image_names = glob.glob(os.path.join(BACKGROUND_IN, "*"))
+		# Only image files: the folder also holds a Windows Thumbs.db cache
+		full_image_names = [
+			f for f in glob.glob(os.path.join(BACKGROUND_IN, "*"))
+			if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png")
+		]
 		IMAGES_TO_EDIT = [os.path.basename(f) for f in full_image_names]
 		# ic(IMAGES_TO_EDIT)
 	# quit()
  
 	for image_name in IMAGES_TO_EDIT:
 		full_file = os.path.join(BACKGROUND_IN, image_name)
-		image = cv2.imread(full_file)
+		image = imread(full_file)
 		
 		# Resize by the scale factor, then crop the middle
 		image = cv2.resize(image, (int(OUTPUT_SIZE[0]*scale_factor), int(OUTPUT_SIZE[1] *scale_factor)))
 		
 		ccrop_img = center_bottom_crop(image, OUTPUT_SIZE)
 		output_name = os.path.join(BACKGROUND_OUT, image_name)
-		cv2.imwrite(output_name, ccrop_img)
+		imwrite(output_name, ccrop_img)
 
 	pass

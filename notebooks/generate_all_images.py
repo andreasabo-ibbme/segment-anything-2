@@ -6,33 +6,28 @@ import cv2
 from icecream import ic
 import generate_image_utils
 
-NDRIVE_PREFIX = r"/home/saboa/mnt/ndrive_andrea"
-JOINT = "fifth_fingers"  # "fifth_fingers" or "thumb"
+NDRIVE_PREFIX = "N:\\BabakTaati"
+JOINT = "thumb"  # "fifth_fingers" or "thumb"
 
 if JOINT == "fifth_fingers":
-    INPUT_FOLDER = os.path.join(
-        NDRIVE_PREFIX,
-        "BabakTaati/Andrea_EDS/DLC/VALIDHAT-fifth_fingers-Estelle-2026-10-23/labeled-data_mask",
+    PROJECT = os.path.join(
+        NDRIVE_PREFIX, "Estelle_EDS", "VALIDHAT-fifth_fingers-Estelle-2026-10-23"
     )
-    OUTPUT_FOLDER = os.path.join(
-        NDRIVE_PREFIX,
-        "BabakTaati/Andrea_EDS/DLC/VALIDHAT-fifth_fingers-Estelle-2026-10-23/new_bg",
-    )
+    # Output of trim_backgrounds.py
     BACKGROUND_IMAGES = os.path.join(
-        NDRIVE_PREFIX, "BabakTaati/Andrea_EDS/DLC/backgrounds_fifth_finger"
+        NDRIVE_PREFIX, "Estelle_EDS", "backgrounds_fifth_finger_trimmed"
     )
 elif JOINT == "thumb":
-    INPUT_FOLDER = os.path.join(
-        NDRIVE_PREFIX,
-        "BabakTaati/Andrea_EDS/DLC/VALIDHAT-thumb-Estelle-2026-10-23-second-run/labeled-data_mask",
+    PROJECT = os.path.join(
+        NDRIVE_PREFIX, "Estelle_EDS", "VALIDHAT-thumb-Estelle-2026-10-23-second-run"
     )
-    OUTPUT_FOLDER = os.path.join(
-        NDRIVE_PREFIX,
-        "BabakTaati/Andrea_EDS/DLC/VALIDHAT-thumb-Estelle-2026-10-23-second-run/new_bg",
-    )
+    # Already 1920x1080, no trimming needed
     BACKGROUND_IMAGES = os.path.join(
-        NDRIVE_PREFIX, "BabakTaati/Andrea_EDS/DLC/backgrounds_thumb"
+        NDRIVE_PREFIX, "Andrea_EDS", "DLC", "backgrounds_thumb"
     )
+
+INPUT_FOLDER = os.path.join(PROJECT, "labeled-data_mask")
+OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg")
 
 
 IMG_EXT = "png"
@@ -44,12 +39,17 @@ ERODE_KERNEL_SIZE = 4
 
 random.seed(27)
 
-background_images = glob.glob(os.path.join(BACKGROUND_IMAGES, "*"))
+# Only image files: the folders also hold a Windows Thumbs.db cache
+background_images = [
+    f
+    for f in glob.glob(os.path.join(BACKGROUND_IMAGES, "*"))
+    if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png")
+]
 ic(len(background_images))
 
 
 def add_new_background(image, mask, background_name, output_folder):
-    bg = cv2.imread(background_name)
+    bg = generate_image_utils.imread(background_name)
     bg = cv2.resize(bg, (image.shape[1], image.shape[0]))
 
     bg_image_base = os.path.splitext(os.path.split(background_name)[-1])[0]
@@ -58,7 +58,7 @@ def add_new_background(image, mask, background_name, output_folder):
     output_image_name = os.path.join(
         output_folder, f"{bg_image_base}_{gamma:03f}.{IMG_EXT}"
     )
-    cv2.imwrite(output_image_name, combined_image)
+    generate_image_utils.imwrite(output_image_name, combined_image)
 
 
 if __name__ == "__main__":
@@ -81,7 +81,7 @@ if __name__ == "__main__":
             mask_path = os.path.join(folder, "mask_data", f"{image_name_base}.npy")
             # quit()
             # The original image and mask don't change for each image, load once only
-            raw_image = cv2.imread(image_path)
+            raw_image = generate_image_utils.imread(image_path)
             raw_mask = np.load(mask_path).squeeze()
 
             erode_kernel = np.ones((ERODE_KERNEL_SIZE, ERODE_KERNEL_SIZE), np.uint8)
@@ -100,5 +100,3 @@ if __name__ == "__main__":
                 add_new_background(
                     raw_image, mask_eroded_blurred, bg, output_folder_cur
                 )
-
-        quit()
