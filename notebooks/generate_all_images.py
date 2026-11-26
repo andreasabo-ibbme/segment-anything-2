@@ -6,7 +6,11 @@ import cv2
 from icecream import ic
 import generate_image_utils
 
-NDRIVE_PREFIX = "N:\\BabakTaati"
+TRI_PC = True  
+if TRI_PC:
+    NDRIVE_PREFIX = r"/home/saboa/mnt/ndrive_andrea/BabakTaati"
+else:
+    NDRIVE_PREFIX = "N:\\BabakTaati"
 JOINT = "thumb"  # "fifth_fingers" or "thumb"
 
 if JOINT == "fifth_fingers":
@@ -27,7 +31,7 @@ elif JOINT == "thumb":
     )
 
 INPUT_FOLDER = os.path.join(PROJECT, "labeled-data_mask")
-OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg")
+OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg_v2")
 
 
 IMG_EXT = "png"

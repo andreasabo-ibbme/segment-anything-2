@@ -43,7 +43,12 @@ import pandas as pd
 import generate_image_utils
 import tattoo_utils
 
-NDRIVE_PREFIX = "N:\\BabakTaati"
+TRI_PC = True
+if TRI_PC:
+    NDRIVE_PREFIX = r"/home/saboa/mnt/ndrive_andrea/BabakTaati"
+else:
+    NDRIVE_PREFIX = "N:\\BabakTaati"
+    
 JOINT = "thumb"  # "fifth_fingers" or "thumb"
 
 if JOINT == "fifth_fingers":
@@ -64,7 +69,7 @@ elif JOINT == "thumb":
 TATTOO_FOLDER = os.path.join(NDRIVE_PREFIX, "Andrea_EDS", "DLC", "tattoos")
 LABELED_DATA = os.path.join(PROJECT, "labeled-data")  # for keypoints (tattoo areas)
 INPUT_FOLDER = os.path.join(PROJECT, "labeled-data_mask")
-OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg")  # generate_all_images.py output
+OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg_tattoos")  # generate_all_images.py output
 PARAMS_CSV = os.path.join(OUTPUT_FOLDER, "tattoo_params.csv")
 # Tattoo images are named TATTOO_PREFIX + "<bg>_<gamma>.png" so they can be
 # told apart from the background composites in the same folder.
@@ -83,8 +88,8 @@ DARK_INK_ONLY = True  # keep only dark ink; False = everything that isn't backgr
 DARK_INK_RANGE = (80, 160)  # brightness max(B,G,R): <= first fully ink, >= second dropped
 
 # Tattoo randomisation
-NUM_TATTOOS_RANGE = (1, 5)  # inclusive, per image
-SIZE_RANGE = (0.25, 0.6)  # full-design longest side / full mask size (longest bbox side)
+NUM_TATTOOS_RANGE = (1, 3)  # inclusive, per image
+SIZE_RANGE = (0.1, 0.5)  # full-design longest side / full mask size (longest bbox side)
 ROTATION_RANGE = (-180, 180)  # degrees
 # Share of tattoos per body-area group (areas listed in tattoo_utils.AREAS).
 # Within "arm", the forearm gets 3/4 and the wrist 1/4 (AREAS "weight").
@@ -94,10 +99,10 @@ CROP_WEIGHTS ={"full": 1, "half": 1, "quarter": 1}  # relative odds
 # (its 90th-percentile darkening). Each design is rescaled to a random value in
 # this range, so faint/grey designs are boosted and none come out too dark.
 # 0.5 = skin at half brightness under the ink, 0.85 = nearly black.
-INK_STRENGTH_RANGE = (0.55, 0.85)
+INK_STRENGTH_RANGE = (0.45, 0.75)
 CENTER_JITTER = 0.05  # std of the random offset from the area's segment, x hand size
 EDGE_BLUR_SIGMA = 0.7  # px, softens the tattoo outline
-INNER_ERODE = 9  # px, full-tattoo centres stay this far inside the hand mask edge
+INNER_ERODE = 7  # px, full-tattoo centres stay this far inside the hand mask edge
 NORMAL_SMOOTH_SIGMA = 5  # px, smoothing of the outline before taking its direction
 # "full" tattoos must fit on the hand: try FULL_CANDIDATES spots in the area,
 # keep the best; if under FULL_MIN_VISIBLE of the ink is on the hand, scale the
@@ -117,7 +122,7 @@ MAX_RETRIES = 5  # redraw an image's tattoos if none could be placed
 
 MIN_MASK_PIXELS = 100
 SKIP_EXISTING = True  # skip frames that already have all their tattoo images
-LIMIT_FOLDERS = None  # e.g. 1 to try a single video folder first
+LIMIT_FOLDERS = 1  # e.g. 1 to try a single video folder first
 SEED = 2026
 
 TATTOO_CFG = dict(

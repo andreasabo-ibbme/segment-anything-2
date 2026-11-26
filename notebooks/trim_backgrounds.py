@@ -6,16 +6,22 @@ from generate_image_utils import imread, imwrite  # handle non-ASCII filenames
 
 # Thumb backgrounds (N:\BabakTaati\Andrea_EDS\DLC\backgrounds_thumb) are already 1920x1080,
 # so only the fifth-finger photos need trimming.
-BACKGROUND_IN = r"N:\BabakTaati\Andrea_EDS\DLC\backgrounds_fifth_finger"
-BACKGROUND_OUT = r"N:\BabakTaati\Estelle_EDS\backgrounds_fifth_finger_trimmed"
+TRI_PC = True
+if TRI_PC:
+	NDRIVE_PREFIX = r"/home/saboa/mnt/ndrive_andrea/BabakTaati"
+else:
+	NDRIVE_PREFIX = "N:\\BabakTaati"
+BACKGROUND_IN = os.path.join(NDRIVE_PREFIX, "Andrea_EDS", "DLC", "new_thumb_bg")
+BACKGROUND_OUT = os.path.join(NDRIVE_PREFIX, "Andrea_EDS", "DLC", "backgrounds_thumb")
+
 # IMAGES_TO_EDIT = ["IMG_6351.jpg", "IMG_6352.jpg", "IMG_6354.jpg", "IMG_6358.jpg", "IMG_6356.jpg"]
-IMAGES_TO_EDIT = ["IMG_6350.jpg"] #, "IMG_6352.jpg", "IMG_6354.jpg", "IMG_6358.jpg", "IMG_6356.jpg"]
+# IMAGES_TO_EDIT = ["IMG_6350.jpg"] #, "IMG_6352.jpg", "IMG_6354.jpg", "IMG_6358.jpg", "IMG_6356.jpg"]
 
 IMAGES_TO_EDIT = None
 
 
 OUTPUT_SIZE = (1920, 1080)
-scale_factor = 1.275
+scale_factor = 1.1
 def center_bottom_crop(img, dim):
 	"""Returns center cropped image
 	Args:
@@ -43,8 +49,7 @@ if __name__ == "__main__":
 			if os.path.splitext(f)[1].lower() in (".jpg", ".jpeg", ".png")
 		]
 		IMAGES_TO_EDIT = [os.path.basename(f) for f in full_image_names]
-		# ic(IMAGES_TO_EDIT)
-	# quit()
+
  
 	for image_name in IMAGES_TO_EDIT:
 		full_file = os.path.join(BACKGROUND_IN, image_name)
