@@ -61,10 +61,7 @@ elif JOINT == "thumb":
         NDRIVE_PREFIX, "Andrea_EDS", "DLC", "backgrounds_thumb"
     )
 
-TATTOO_FOLDER = (
-    r"C:\Users\caowe\OneDrive - University of Toronto\work\UHN"
-    r"\data augmentation background\tattoos"
-)
+TATTOO_FOLDER = os.path.join(NDRIVE_PREFIX, "Andrea_EDS", "DLC", "tattoos")
 LABELED_DATA = os.path.join(PROJECT, "labeled-data")  # for keypoints (tattoo areas)
 INPUT_FOLDER = os.path.join(PROJECT, "labeled-data_mask")
 OUTPUT_FOLDER = os.path.join(PROJECT, "new_bg")  # generate_all_images.py output
